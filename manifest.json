@@ -1,0 +1,22 @@
+{
+  "name": "이그드라실: 엘프",
+  "short_name": "Yggdrasil",
+  "description": "로그라이크 서바이벌 액션 게임",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#051005",
+  "theme_color": "#22cc88",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

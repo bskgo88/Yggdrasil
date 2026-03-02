@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>이그드라실: 엘프</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#051005">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Yggdrasil">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=1.2.1">
+</head>
+<body>
+    <div id="title-screen">
+        <h1 class="game-title">YGGDRASIL<br><span style="font-size:0.5em; color:#88cc44;">ELF</span></h1>
+        
+        <div id="login-container" style="display: none; flex-direction: column; align-items: center; gap: 15px; margin-bottom: 30px;">
+            <input type="text" id="user-id-input" placeholder="유저 ID (영문/숫자)" style="padding: 12px; font-size: 18px; text-align: center; border: 2px solid #446644; background: #051005; color: #fff; border-radius: 8px; width: 250px;">
+            <input type="password" id="user-pw-input" maxlength="4" placeholder="비밀번호 4자리" style="padding: 12px; font-size: 18px; text-align: center; border: 2px solid #446644; background: #051005; color: #fff; border-radius: 8px; width: 250px;">
+            <button id="login-btn" style="padding: 12px 30px; font-size: 18px; background: #22cc88; color: #003300; font-weight: bold; border: none; border-radius: 5px; cursor: pointer; transition: 0.2s;">접속 및 데이터 불러오기</button>
+        </div>
+
+        <div id="total-souls-display" class="hidden">🌱 0</div>
+
+        <div class="button-container hidden" id="main-button-container">
+            <button id="start-btn">세계수로 진입</button>
+            <button id="shop-btn">씨앗 상점</button>
+            <button id="bestiary-btn">몬스터 도감</button>
+            <button id="install-btn" style="display: none;">앱 설치 (PWA)</button>
+        </div>
+        <div style="margin-top: 10px; color: #666; font-size: 12px;">v1.2.1</div>
+    </div>
+
+    <div id="dungeon-select-screen" class="hidden">
+        <canvas id="dungeon-bg-canvas"></canvas>
+        <div class="dungeon-ui-wrapper">
+            <div class="dungeon-left-panel">
+                <div id="dungeon-preview-container">
+                    <canvas id="dungeon-preview-canvas" width="400" height="300"></canvas>
+                    <div id="dungeon-preview-overlay">
+                        <h2 id="dungeon-title">이그드라실 : 심층</h2>
+                        <div id="dungeon-desc">세계수의 뿌리 깊은 곳, 오염된 정령들이 배회하는 곳입니다.</div>
+                    </div>
+                </div>
+                <div id="dungeon-info-container">
+                    <h3>스테이지 상세 정보</h3>
+                    <div id="dungeon-rewards" class="dungeon-info-text">주요 보상: 🌱 생명의 씨앗</div>
+                    <div id="dungeon-quest-status" class="dungeon-info-text">특이사항: 없음</div>
+                </div>
+            </div>
+            
+            <div class="dungeon-right-panel">
+                <div class="dungeon-section-title">던전 선택</div>
+                <div id="dungeon-list">
+                    </div>
+                
+                <div class="dungeon-section-title" style="margin-top: 20px;">난이도 선택</div>
+                <div id="dungeon-diff-tabs">
+                    </div>
+                <div id="dungeon-diff-info">
+                    <span id="diff-desc-text">기본 난이도입니다.</span>
+                </div>
+                
+                <div id="dungeon-action-panel">
+                    <button id="dungeon-back-btn">마을로 돌아가기</button>
+                    <button id="dungeon-enter-btn">입장하기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="char-select-screen" class="hidden">
+        <div id="char-select-header">
+            <h2>특성 선택</h2>
+            <button id="back-to-diff-btn">뒤로가기</button>
+        </div>
+        
+        <div id="char-top-section">
+            <button class="char-nav-btn" id="char-prev-btn">◀</button>
+            <div id="char-swipe-zone">
+                <div id="char-image-wrapper">
+                    <img id="char-large-image" src="" alt="Character">
+                </div>
+                <canvas id="char-dot-canvas" width="64" height="64"></canvas>
+                <div id="char-tags-container"></div>
+            </div>
+            <button class="char-nav-btn" id="char-next-btn">▶</button>
+        </div>
+        
+        <div id="char-bottom-section">
+            <h3 id="char-name-display">이름</h3>
+            <p id="char-desc-display">설명</p>
+            
+            <div class="char-tabs-header">
+                <button class="char-tab-btn active" data-target="tab-stats">능력치</button>
+                <button class="char-tab-btn" data-target="tab-passive">고유 능력</button>
+                <button class="char-tab-btn" data-target="tab-evo">무기 진화</button>
+            </div>
+            
+            <div class="char-tab-content active" id="tab-stats">
+                <div class="stats-layout">
+                    <div class="radar-wrapper">
+                        <canvas id="radar-chart" width="160" height="160"></canvas>
+                    </div>
+                    <div id="char-stats-display" class="stat-bars-wrapper">
+                        </div>
+                </div>
+            </div>
+            
+            <div class="char-tab-content" id="tab-passive">
+                <div id="char-passive-display">
+                    </div>
+            </div>
+            
+            <div class="char-tab-content" id="tab-evo">
+                <div id="char-evo-display">
+                    </div>
+            </div>
+            
+            <button id="char-select-confirm-btn">이 캐릭터로 정화 시작</button>
+        </div>
+    </div>
+
+    <div id="shop-layer" class="hidden">
+        <div id="shop-modal-content">
+            <div id="shop-header">
+                <h2>씨앗 상점</h2>
+                <div id="shop-souls">보유 씨앗: 🌱 0</div>
+            </div>
+            <div class="shop-tabs">
+                <button class="shop-tab active" data-tab="nature">능력<br/>(ABILITY)</button>
+                <button class="shop-tab" data-tab="life">소환<br/>(SUMMON)</button>
+                <button class="shop-tab" data-tab="blessing">축복<br/>(BLESSING)</button>
+            </div>
+            <div id="shop-tree-viewport">
+                <div id="shop-tree-content">
+                    <div id="shop-nodes-layer">
+                        <svg id="shop-svg-layer">
+                            <defs>
+                                <marker id="arrow-locked" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                                    <path d="M 0 0 L 10 5 L 0 10 z" fill="#555" />
+                                </marker>
+                                <marker id="arrow-unlocked" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                                    <path d="M 0 0 L 10 5 L 0 10 z" fill="#ffd700" />
+                                </marker>
+                            </defs>
+                        </svg>
+                        </div>
+                </div>
+            </div>
+            <button id="close-shop-btn">닫기</button>
+        </div>
+        
+        <div id="shop-tooltip" class="hidden">
+            <button id="tooltip-close-btn">X</button>
+            <div class="shop-card-icon-container"><div id="tooltip-icon">💪</div></div>
+            <div class="shop-card-header"><h3 id="tooltip-name">스킬 이름</h3></div>
+            <div class="shop-card-divider"></div>
+            <div class="shop-card-stats">
+                <div id="tooltip-level" class="shop-stat-level">Lv. 0 / 10</div>
+                <div id="tooltip-next-effect" class="shop-stat-next">다음 레벨: 공격력 +1</div>
+                <div id="tooltip-total-effect" class="shop-stat-total">현재 효과: 공격력 +0</div>
+            </div>
+            <div class="shop-card-divider"></div>
+            <div id="tooltip-desc" class="shop-card-desc">설명</div>
+            <button id="tooltip-buy-btn">구매</button>
+        </div>
+    </div>
+
+    <div id="bestiary-screen" class="hidden">
+        <div id="bestiary-modal-content">
+            <div id="bestiary-header">
+                <h2>몬스터 도감</h2>
+                <div id="bestiary-unlocked-count">등록된 갯수 : 0 종</div>
+            </div>
+            <div class="bestiary-tabs">
+                <button id="tab-normal" class="active">일반 몬스터</button>
+                <button id="tab-boss">보스 몬스터</button>
+            </div>
+            <div id="bestiary-viewport">
+                <div id="bestiary-content"></div>
+            </div>
+            <button id="close-bestiary-btn">닫기</button>
+        </div>
+    </div>
+
+    <div id="monster-detail-modal" class="hidden">
+        <div class="md-content">
+            <div id="md-image-container"><canvas id="md-canvas" width="160" height="160"></canvas></div>
+            <h2 id="md-name">몬스터 이름</h2>
+            <div class="md-divider">---- 능력치 ----</div>
+            <div id="md-stats-container"></div>
+            <button id="md-close-btn">닫기</button>
+        </div>
+    </div>
+
+    <div id="ui-layer" class="hidden">
+        <div id="hud-top-left">
+            <div id="level-display">LV. 1</div>
+            <div id="hud-upgrades">
+                <div id="hud-row-combat" class="hud-row"></div>
+                <div id="hud-row-survival" class="hud-row"></div>
+                <div id="hud-row-utility" class="hud-row"></div>
+                <div id="hud-row-summons" class="hud-row"></div>
+            </div>
+        </div>
+
+        <div id="hud-top-right">
+            <button id="pause-btn">II</button>
+            <div id="timer-display">00:00</div>
+            <div id="ingame-souls">🌱 0</div>
+            <div id="difficulty-display">NORMAL</div>
+        </div>
+
+        <div id="player-floating-hud">
+            <div id="floating-hp-container">
+                <div id="awaken-stars-container"></div>
+                <div id="floating-hp-bar"></div>
+                <div id="floating-hp-text">100/100</div>
+            </div>
+            <div id="floating-dash-container">
+                <div id="floating-dash-bar"></div>
+                <div id="floating-dash-count"></div>
+            </div>
+        </div>
+
+        <div id="boss-hud" class="hidden">
+            <div id="boss-name">보스 이름</div>
+            <div id="boss-hp-bar-bg"><div id="boss-hp-bar"></div></div>
+        </div>
+
+        <div id="exp-container"><div id="exp-bar"></div></div>
+
+        <div id="stage-announcement" class="hidden"></div>
+        
+        <div id="quest-hud"></div>
+
+        <div id="mobile-controls">
+            <div id="joystick-zone"><div id="joystick-base"><div id="joystick-stick"></div></div></div>
+            <div id="mobile-dash-btn">
+                <span>⚡</span>
+                <div id="mobile-dash-count"></div>
+            </div>
+        </div>
+
+        <div id="game-tooltip" class="hidden">
+            <div id="g-tooltip-title">Title</div>
+            <div id="g-tooltip-desc">Desc</div>
+        </div>
+
+        <div id="level-up-modal" class="hidden">
+            <h2>레벨 업!</h2>
+            <div id="upgrade-options"></div>
+        </div>
+
+        <div id="status-modal" class="hidden">
+            <h2>일시 정지</h2>
+            
+            <div class="settings-tabs">
+                <button class="settings-tab active" data-target="status-info-tab">상태 정보</button>
+                <button class="settings-tab" data-target="game-settings-tab">게임 설정</button>
+            </div>
+            
+            <div id="status-info-tab" class="tab-content active">
+                <div class="status-layout">
+                    <div class="status-left">
+                        <h3 class="status-panel-title">플레이어 스탯</h3>
+                        <div class="stats-layout" style="margin-top:10px;">
+                            <div class="radar-wrapper" style="width:140px; height:140px; flex: 0 0 140px;">
+                                <canvas id="status-radar-chart" width="140" height="140"></canvas>
+                            </div>
+                            <div id="status-stats-content" class="stat-bars-wrapper" style="flex:1;">
+                                </div>
+                        </div>
+                    </div>
+                    <div class="status-right">
+                        <h3 class="status-panel-title">보유 능력</h3>
+                        <div id="status-grid-content" class="item-grid">
+                            </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="game-settings-tab" class="tab-content">
+                <div class="settings-group">
+                    <h3>음량 조절</h3>
+                    <div class="slider-row">
+                        <label>배경음</label>
+                        <input type="range" id="setting-vol-bgm" min="0" max="100" value="50">
+                    </div>
+                    <div class="slider-row">
+                        <label>효과음</label>
+                        <input type="range" id="setting-vol-sfx" min="0" max="100" value="50">
+                    </div>
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="setting-mute">
+                        <label for="setting-mute">모든 소리 끄기</label>
+                    </div>
+                </div>
+                <div class="settings-group">
+                    <h3>게임 배속 진행</h3>
+                    <div class="radio-row">
+                        <input type="radio" name="game-speed" id="speed-10" value="1.0" checked>
+                        <label for="speed-10">일반 속도 (1.0x)</label>
+                    </div>
+                    <div class="radio-row">
+                        <input type="radio" name="game-speed" id="speed-15" value="1.5">
+                        <label for="speed-15">1.5배속 진행</label>
+                    </div>
+                    <div class="radio-row">
+                        <input type="radio" name="game-speed" id="speed-20" value="2.0">
+                        <label for="speed-20">2배속 진행</label>
+                    </div>
+                    <p style="font-size:10px; color:#aaa; margin-top:10px;">* 배속은 몬스터 등장, 이동, 시간 흐름에만 영향을 주며 플레이어 속도는 유지됩니다.</p>
+                </div>
+            </div>
+
+            <div class="status-btnbox">
+                <button id="resume-btn">계속하기</button>
+                <button id="quit-btn">포기하기</button>
+            </div>
+            
+            <div id="blessing-detail-modal" class="hidden">
+                <div id="blessing-detail-card-container"></div>
+                <button id="blessing-close-btn">닫기</button>
+            </div>
+
+            <div id="quit-confirm-modal" class="hidden">
+                <div class="confirm-content">
+                    <h3>정말 포기하시겠습니까?</h3>
+                    <p>지금까지 획득한 보상만 저장되며<br>타이틀 화면으로 돌아갑니다.</p>
+                    <div class="confirm-buttons">
+                        <button id="quit-confirm-btn">확인</button>
+                        <button id="quit-cancel-btn">취소</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="game-over-modal" class="hidden">
+            <h2 id="game-over-title">게임 오버</h2>
+            <div id="reward-summary">
+                <p>생존 시간: <span id="survive-time">00:00</span></p>
+                <p>획득 씨앗: <span id="earned-souls">0</span></p>
+                <p class="bonus">생존 보너스: +<span id="time-bonus">0</span></p>
+                <hr style="border-color:#446644;">
+                <p class="total">총 획득: 🌱 <span id="total-earned">0</span></p>
+            </div>
+            <div id="unlock-msg" style="color:#ffd700; margin:10px 0; font-weight:bold; height:20px;"></div>
+            <button id="restart-btn">숲으로 돌아가기</button>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+    
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker 등록 성공. 스코프:', registration.scope);
+                    })
+                    .catch(err => {
+                        console.error('ServiceWorker 등록 실패:', err);
+                    });
+            });
+        }
+    </script>
+    <script type="module" src="./src/main.js?v=1.2.1"></script>
+</body>
+</html>
